@@ -1,0 +1,833 @@
+load "msh3"
+load "tetgen"
+load "medit"
+load "freeyams"
+
+func meshS SurfaceHex(int[int] & N, real[int,int] &B, int[int,int] & L, int orientation)
+{
+    real x0=B(0,0), x1=B(0,1);
+    real y0=B(1,0), y1=B(1,1);
+    real z0=B(2,0), z1=B(2,1);
+
+    int nx=N[0], ny=N[1], nz=N[2];
+
+    mesh Thx = square(ny,nz,[y0+(y1-y0)*x,z0+(z1-z0)*y]);
+    mesh Thy = square(nx,nz,[x0+(x1-x0)*x,z0+(z1-z0)*y]);
+    mesh Thz = square(nx,ny,[x0+(x1-x0)*x,y0+(y1-y0)*y]);
+
+    int[int] refx=[0,L(0,0)], refX=[0,L(0,1)];
+    int[int] refy=[0,L(1,0)], refY=[0,L(1,1)];
+    int[int] refz=[0,L(2,0)], refZ=[0,L(2,1)];
+
+    meshS Thx0 = movemesh23(Thx,transfo=[x0,x,y],orientation=-orientation,label=refx);
+    meshS Thx1 = movemesh23(Thx,transfo=[x1,x,y],orientation=+orientation,label=refX);
+    meshS Thy0 = movemesh23(Thy,transfo=[x,y0,y],orientation=+orientation,label=refy);
+    meshS Thy1 = movemesh23(Thy,transfo=[x,y1,y],orientation=-orientation,label=refY);
+    meshS Thz0 = movemesh23(Thz,transfo=[x,y,z0],orientation=-orientation,label=refz);
+    meshS Thz1 = movemesh23(Thz,transfo=[x,y,z1],orientation=+orientation,label=refZ);
+
+    meshS Th = Thx0 + Thx1 + Thy0 + Thy1 + Thz0 + Thz1;
+    return Th;
+}
+
+func meshS UnitSurfaceHex(int nGrid, int orientation)
+{
+
+    mesh Thx = square(nGrid,nGrid);
+    mesh Thy = square(nGrid,nGrid);
+    mesh Thz = square(nGrid,nGrid);
+
+    int[int] refx=[0,1], refX=[0,2];
+    int[int] refy=[0,3], refY=[0,4];
+    int[int] refz=[0,5], refZ=[0,6];
+
+    meshS Thx0 = movemesh23(Thx,transfo=[0,x,y],orientation=-orientation,label=refx);
+    meshS Thx1 = movemesh23(Thx,transfo=[1,x,y],orientation=+orientation,label=refX);
+    meshS Thy0 = movemesh23(Thy,transfo=[x,0,y],orientation=+orientation,label=refy);
+    meshS Thy1 = movemesh23(Thy,transfo=[x,1,y],orientation=-orientation,label=refY);
+    meshS Thz0 = movemesh23(Thz,transfo=[x,y,0],orientation=-orientation,label=refz);
+    meshS Thz1 = movemesh23(Thz,transfo=[x,y,1],orientation=+orientation,label=refZ);
+
+    meshS Th = Thx0 + Thx1 + Thy0 + Thy1 + Thz0 + Thz1;
+    return Th;
+}
+
+func meshS UnitSurfaceHexV2(int nGrid, int orientation)
+{
+    mesh Thx = square(nGrid,nGrid);
+    mesh Thy = square(nGrid,nGrid);
+    mesh Thz = square(nGrid,nGrid);
+
+    meshS Thx0 = movemesh23(Thx,transfo=[0,x,y],orientation=-orientation);
+    meshS Thx1 = movemesh23(Thx,transfo=[1,x,y],orientation=+orientation);
+    meshS Thy0 = movemesh23(Thy,transfo=[x,0,y],orientation=+orientation);
+    meshS Thy1 = movemesh23(Thy,transfo=[x,1,y],orientation=-orientation);
+    meshS Thz0 = movemesh23(Thz,transfo=[x,y,0],orientation=-orientation);
+    meshS Thz1 = movemesh23(Thz,transfo=[x,y,1],orientation=+orientation);
+    meshS Th= Thx0+Thx1+Thy0+Thy1+Thz0+Thz1;
+    return Th;
+}
+
+func meshS CuboidFace(real cx, real cy, real cz, real lenX, real lenY, real lenZ, int nGrid, int orientation)
+{
+    int gridX = nGrid*lenX;
+    int gridY = nGrid*lenY;
+    int gridZ = nGrid*lenZ;
+
+    mesh ThX = square(gridY, gridZ, [cy + lenY*x, cz + lenZ*y]);
+    mesh ThY = square(gridX, gridZ, [cx + lenX*x, cz + lenZ*y]);
+    mesh ThZ = square(gridX, gridY, [cx + lenX*x, cy + lenY*y]);
+
+    int[int] refx=[0,1], refX=[0,2];
+    int[int] refy=[0,3], refY=[0,4];
+    int[int] refz=[0,5], refZ=[0,6];
+
+    meshS ThBack = movemesh23(ThX, transfo = [cx, x, y], orientation=-orientation, label=refx);
+    meshS ThFron = movemesh23(ThX, transfo = [cx + lenX, x, y], orientation=+orientation, label=refX);
+    meshS ThLeft = movemesh23(ThY, transfo = [x, cy, y], orientation=+orientation, label=refy);
+    meshS ThRigh = movemesh23(ThY, transfo = [x, cy + lenY, y], orientation=-orientation, label=refY);
+    meshS ThButm = movemesh23(ThZ, transfo = [x, y, cz], orientation=-orientation, label=refz);
+    meshS ThCeil = movemesh23(ThZ, transfo = [x, y, cz + lenZ], orientation=+orientation, label=refZ);
+
+    meshS Th = ThBack + ThFron + ThLeft + ThRigh + ThButm + ThCeil;
+    return Th;
+}
+
+func meshS CuboidFaceV2(real cx, real cy, real cz, real lenX, real lenY, real lenZ, int nGrid, int orientation)
+{
+	int gridX = nGrid*lenX;
+	int gridY = nGrid*lenY;
+	int gridZ = nGrid*lenZ;
+	mesh ThX = square(gridY, gridZ, [cy + lenY*x, cz + lenZ*y]);
+	mesh ThY = square(gridX, gridZ, [cx + lenX*x, cz + lenZ*y]);
+	mesh ThZ = square(gridX, gridY, [cx + lenX*x, cy + lenY*y]);
+
+	meshS ThBack = movemesh23(ThX, transfo = [cx, x, y], orientation=-orientation);
+	meshS ThFron = movemesh23(ThX, transfo = [cx + lenX, x, y], orientation=+orientation);
+	meshS ThLeft = movemesh23(ThY, transfo = [x, cy, y], orientation=+orientation);
+	meshS ThRigh = movemesh23(ThY, transfo = [x, cy + lenY, y], orientation=-orientation);
+	meshS ThButm = movemesh23(ThZ, transfo = [x, y, cz], orientation=-orientation);
+	meshS ThCeil = movemesh23(ThZ, transfo = [x, y, cz + lenZ], orientation=+orientation);
+
+	meshS Th = ThBack + ThFron + ThLeft + ThRigh + ThButm + ThCeil;
+	return Th;
+}
+
+func meshS Sphere(real rx, real ry, real rz, real R, real h, int L, int orientation)
+{
+    mesh Th=square(50,100,[x*pi-pi/2,2*y*pi]);
+
+    func f1 = cos(x)*cos(y);
+    func f2 = cos(x)*sin(y);
+    func f3 = sin(x);
+
+    func f1x = -sin(x)*cos(y);
+    func f2x = -sin(x)*sin(y);
+    func f2y = cos(x)*cos(y);
+    func f3x = cos(x);
+    func f3y = 0;
+    func f1y = -cos(x)*sin(y);
+
+    func m11 = f1x^2+f2x^2+f3x^2;
+    func m21 = f1x*f1y+f2x*f2y+f3x*f3y;
+    func m22 = f1y^2+f2y^2+f3y^2;
+
+    func perio=[[4,y],[2,y],[1,x],[3,x]];
+
+    real hh=h/R;
+    real vv= 1/(hh*hh);
+
+    Th=adaptmesh(Th,m11*vv,m21*vv,m22*vv,IsMetric=1,periodic=perio);
+    Th=adaptmesh(Th,m11*vv,m21*vv,m22*vv,IsMetric=1,periodic=perio);
+    Th=adaptmesh(Th,m11*vv,m21*vv,m22*vv,IsMetric=1,periodic=perio);
+    Th=adaptmesh(Th,m11*vv,m21*vv,m22*vv,IsMetric=1,periodic=perio);
+
+    int[int] ref=[0,L];
+
+    meshS ThS = movemesh23(Th,transfo=[f1*R+rx,f2*R+ry,f3*R+rz],orientation=orientation,label=ref);
+    return ThS;
+}
+
+func meshS HalfSphere(real rx, real ry, real rz, real R,real h,int L,int orientation)
+{
+  mesh  Th=square(50,100,[x*pi-pi/2,y*pi]);
+
+  func f1 =cos(x)*cos(y);
+  func f2 =cos(x)*sin(y);
+  func f3 = sin(x);
+
+  func f1x=sin(x)*cos(y);
+  func f1y=-cos(x)*sin(y);
+  func f2x=-sin(x)*sin(y);
+  func f2y=cos(x)*cos(y);
+  func f3x=cos(x);
+  func f3y=0;
+
+  func m11=f1x^2+f2x^2+f3x^2;
+  func m21=f1x*f1y+f2x*f2y+f3x*f3y;
+  func m22=f1y^2+f2y^2+f3y^2;
+
+  int[int] ref=[0, L];
+
+  meshS  ThS= movemesh23(Th,transfo=[f1*R+rx,f2*R+ry,f3*R+rz],orientation=orientation,label=ref);
+  return ThS;
+}
+
+func meshS HalfSphereV2(real rx, real ry, real rz, real R, int refNum, int nGrid)
+{
+	mesh  Th=square(nGrid, 2*nGrid,[x*pi-pi/2,y*pi]);
+
+    func f1 =cos(x)*cos(y);
+    func f2 =cos(x)*sin(y);
+    func f3 = sin(x);
+
+    func f1x=sin(x)*cos(y);
+    func f1y=-cos(x)*sin(y);
+    func f2x=-sin(x)*sin(y);
+    func f2y=cos(x)*cos(y);
+    func f3x=cos(x);
+    func f3y=0;
+
+    func m11=f1x^2+f2x^2+f3x^2;
+    func m21=f1x*f1y+f2x*f2y+f3x*f3y;
+    func m22=f1y^2+f2y^2+f3y^2;
+
+    int[int] ref=[0, refNum];
+
+    meshS  ThS= movemesh23(Th,transfo=[f1*R+rx,f2*R+ry,f3*R+rz],orientation=1,label=ref);
+    return ThS;
+}
+
+func meshS Ellipsoid(real rx, real ry, real rz, real a, real b, real c,real h,int L,int orientation)
+{
+  mesh  Th=square(50,100,[x*pi-pi/2,2*y*pi]);
+
+  func f1 =a*cos(x)*cos(y);
+  func f2 =b*cos(x)*sin(y);
+  func f3 =c*sin(x);
+
+  func f1x=a*sin(x)*cos(y);
+  func f1y=-a*cos(x)*sin(y);
+  func f2x=-b*sin(x)*sin(y);
+  func f2y=b*cos(x)*cos(y);
+  func f3x=c*cos(x);
+  func f3y=0;
+
+  func m11=f1x^2+f2x^2+f3x^2;
+  func m21=f1x*f1y+f2x*f2y+f3x*f3y;
+  func m22=f1y^2+f2y^2+f3y^2;
+
+  func perio=[[4,y],[2,y],[1,x],[3,x]];
+
+  real R = sqrt(a^2+b^2+c^2);
+  real hh=h/R;
+  real vv= 1/hh/hh;
+  Th=adaptmesh(Th,m11*vv,m21*vv,m22*vv,IsMetric=1,periodic=perio);
+  Th=adaptmesh(Th,m11*vv,m21*vv,m22*vv,IsMetric=1,periodic=perio);
+  Th=adaptmesh(Th,m11*vv,m21*vv,m22*vv,IsMetric=1,periodic=perio);
+  Th=adaptmesh(Th,m11*vv,m21*vv,m22*vv,IsMetric=1,periodic=perio);
+  int[int] ref=[0,L];
+
+  meshS ThS= movemesh23(Th,transfo=[f1+rx,f2+ry,f3+rz],orientation=orientation,label=ref);
+
+	return ThS;
+}
+
+func mesh3 CCube(real originX, real originY, real originZ, real lenX, real lenY, real lenZ, int nGrid, int isHole)
+{
+    int[int] N = [nGrid, nGrid, nGrid];
+    int[int] N2 = [lenX*nGrid, lenY*nGrid, lenZ*nGrid];
+
+    real[int,int] B = [[0, 1], [0, 1], [0, 1]];
+    int[int,int] L = [[1, 2], [3, 4], [5, 6]];
+
+    real[int,int] B2 = [[originX, originX+lenX], [originY, originY+lenY], [originZ, originZ+lenZ]];
+    int[int,int] L2 = [[7, 8], [9, 10], [11, 12]];
+
+    meshS Th = SurfaceHex(N, B, L, 1);
+    meshS ThCube = SurfaceHex(N2, B2, L2, 1);
+
+    Th = Th + ThCube;
+
+    real maxVol = (1./nGrid)^3/6;
+
+    if(isHole == 0)
+    {
+
+        real[int] domain = [
+            0.01, 0.01, 0.01, 53, maxVol,
+            originX+lenX/2, originY+lenY/2, originZ+lenZ/2, 54, maxVol
+        ];
+
+        mesh3 CellTh = tetg(Th, switch="paAAQYY", nbofregions=2, regionlist=domain);
+        return CellTh;
+    }
+    else
+    {
+
+        real[int] domain = [0.01, 0.01, 0.01, 53, maxVol];
+        real[int] hole = [originX+lenX/2, originY+lenY/2, originZ+lenZ/2];
+
+        mesh3 CellTh = tetg(Th, switch="paAAQYY", nbofholes=1, holelist=hole, nbofregions=1, regionlist=domain);
+        return CellTh;
+    }
+}
+
+func mesh3 CBall(real rx, real ry, real rz, real radius, int nGrid, int isHole)
+{
+	real hs = min(max(0.05, 0.20 * radius), 1.0 / nGrid);
+	int[int] N=[nGrid, nGrid, nGrid];
+	real[int ,int] B = [[0, 1], [0, 1], [0, 1]];
+	int[int, int] L = [[1, 2], [3, 4], [5, 6]];
+	meshS Th = SurfaceHex(N, B, L, 1);
+	meshS ThBall = Sphere(rx, ry, rz, radius, hs, 10, 1);
+
+	Th = Th + ThBall;
+	real maxVol = (1./nGrid)^3/6;
+	if(isHole == 0)
+	{
+		real[int] domain = [0.01, 0.01, 0.01, 53, maxVol,
+	                          rx, ry, rz, 54, maxVol];
+ 	    mesh3 CellTh = tetg(Th, switch="pq1.4aAAQYY", nbofregions=2, regionlist=domain);
+ 	    return CellTh;
+	}else
+	{
+		real[int] hole = [rx, ry, rz];
+	    real[int] domain = [0.01, 0.01, 0.01, 53, maxVol];
+ 	    mesh3 CellTh = tetg(Th, switch="pq1.4aAAQYY", nbofholes=1, holelist=hole, nbofregions=1, regionlist=domain);
+ 	    return CellTh;
+	}
+}
+
+func mesh3 CEllipsoid(real rx, real ry, real rz, real a, real b, real c, int nGrid, int isHole)
+{
+    real hs = 0.01;
+    int[int] N = [nGrid, nGrid, nGrid];
+    real[int, int] B = [[0, 1], [0, 1], [0, 1]];
+    int[int, int] L = [[1, 2], [3, 4], [5, 6]];
+    meshS Th = SurfaceHex(N, B, L, 1);
+    meshS ThBall = Ellipsoid(rx, ry, rz, a, b, c, hs, 10, 1);
+    Th = Th + ThBall;
+    real maxVol = (1./nGrid)^3/6.0;
+
+    mesh3 CellTh;
+
+    if(isHole == 0)
+    {
+        real[int] domain = [0.01, 0.01, 0.01, 53, maxVol,
+                            rx, ry, rz, 54, maxVol];
+        CellTh = tetg(Th, switch="paAAQYY", nbofregions=2, regionlist=domain);
+    }
+    else
+    {
+        real[int] hole = [rx, ry, rz];
+        real[int] domain = [0.01, 0.01, 0.01, 53, maxVol];
+        CellTh = tetg(Th, switch="paAAQYY", nbofholes=1, holelist=hole, nbofregions=1, regionlist=domain);
+    }
+func newLabels = (abs(x - 0.0) < 1e-4) ? 1 : (
+                     (abs(x - 1.0) < 1e-4) ? 2 : (
+                     (abs(y - 0.0) < 1e-4) ? 3 : (
+                     (abs(y - 1.0) < 1e-4) ? 4 : (
+                     (abs(z - 0.0) < 1e-4) ? 5 : (
+                     (abs(z - 1.0) < 1e-4) ? 6 : 10
+                     )))));
+	CellTh = change(CellTh, flabel=newLabels);
+
+    return CellTh;
+}
+
+func mesh3 CEllipsoidAny(real rx, real ry, real rz, real a, real b, real c, real alpha, real beta, real gamma, int nGrid, int isHole)
+{
+    real hs = 0.01;
+    int[int] N=[nGrid, nGrid, nGrid];
+    real[int ,int] B = [[0, 1], [0, 1], [0, 1]];
+    int[int, int] L = [[1, 2], [3, 4], [5, 6]];
+
+    meshS Th = SurfaceHex(N, B, L, 1);
+
+    meshS ThBall = Ellipsoid(0, 0, 0, a, b, c, hs, 10, 1);
+
+    func fx = (cos(gamma)*cos(alpha) - sin(gamma)*cos(beta)*sin(alpha))*x + (-cos(gamma)*sin(alpha) - sin(gamma)*cos(beta)*cos(alpha))*y + sin(gamma)*sin(beta)*z;
+    func fy = (sin(gamma)*cos(alpha) + cos(gamma)*cos(beta)*sin(alpha))*x + (-sin(gamma)*sin(alpha) + cos(gamma)*cos(beta)*cos(alpha))*y - cos(gamma)*sin(beta)*z;
+    func fz = sin(beta)*sin(alpha)*x + sin(beta)*cos(alpha)*y + cos(beta)*z;
+
+    ThBall = movemeshS(ThBall, transfo=[rx + fx, ry + fy, rz + fz]);
+
+    Th = Th + ThBall;
+
+    real maxVol = (1./nGrid)^3/6;
+
+    if(isHole == 0)
+    {
+
+        real[int] domain = [
+            0.01, 0.01, 0.01, 53, maxVol,
+            rx, ry, rz, 54, maxVol
+        ];
+
+        mesh3 CellTh = tetg(Th, switch="paAAQYY", nbofregions=2, regionlist=domain);
+        return CellTh;
+    }
+    else
+    {
+
+        real[int] hole = [rx, ry, rz];
+        real[int] domain = [0.01, 0.01, 0.01, 53, maxVol];
+
+        mesh3 CellTh = tetg(Th, switch="paAAQYY", nbofholes=1, holelist=hole, nbofregions=1, regionlist=domain);
+        return CellTh;
+    }
+}
+
+func mesh3 CSphereRand(int count, int nGrid)
+{
+	int[int] N=[nGrid, nGrid, nGrid];
+	real[int ,int] B = [[0, 1], [0, 1], [0, 1]];
+	int[int, int] L = [[1, 2], [3, 4], [5, 6]];
+	meshS Th = SurfaceHex(N, B, L, 1);
+	real[int] radius(count), rx(count), ry(count), rz(count);
+	int c = time();
+	randinit(c);
+	for(int i = 0; i < count; i++)
+	{
+		int flag = true;
+		while(flag)
+		{
+			radius[i] = 0.05*randreal1() + 0.05;
+			rx[i] = randreal3();
+			ry[i] = randreal3();
+			rz[i] = randreal3();
+			if(rx[i] + radius[i] < 1 && rx[i] - radius[i] > 0 &&
+		       ry[i] + radius[i] < 1 && ry[i] - radius[i] > 0 &&
+		       rz[i] + radius[i] < 1 && rz[i] - radius[i] > 0)
+		    {
+			    int j = 0;
+			    for(j = 0; j < i; j++)
+			    {
+				    if(radius[i] + radius[j] >= sqrt((rx[i] - rx[j])^2 + (ry[i] - ry[j])^2 + (rz[i] - rz[j])^2))
+				    {
+					    break;
+					}
+				}
+				if(j == i)
+				    flag = false;
+		     }
+	    }
+	    meshS ThBall = Sphere(rx[i], ry[i], rz[i], radius[i], 0.02, 10, 1);
+	    Th = Th + ThBall;
+    }
+	real[int] domain((count+1)*5);
+	domain[0] = 0.01;
+	domain[1] = 0.01;
+	domain[2] = 0.01;
+	domain[3] = 53;
+	domain[4] = (1./nGrid)^3/6;
+	for(int i = 0; i < count; i++)
+	{
+		domain[(i+1)*5] = rx[i];
+		domain[(i+1)*5 + 1] = ry[i];
+		domain[(i+1)*5 + 2] = rz[i];
+		domain[(i+1)*5 + 3] = 54;
+		domain[(i+1)*5 + 4] = (1./nGrid)^3/6;
+	}
+ 	mesh3 CellTh = tetg(Th, switch="paAAQYY", nbofregions=count + 1, regionlist=domain);
+ 	return CellTh;
+}
+
+func mesh3 CEllipsoidRand(int count, int nGrid)
+{
+	int[int] N=[nGrid, nGrid, nGrid];
+	real[int ,int] B = [[0, 1], [0, 1], [0, 1]];
+	int[int, int] L = [[1, 2], [3, 4], [5, 6]];
+	meshS Th = SurfaceHex(N, B, L, 1);
+	real[int] radius(count), rx(count), ry(count), rz(count);
+	int c = time();
+	randinit(c);
+	for(int i = 0; i < count; i++)
+	{
+		int flag = true;
+		while(flag)
+		{
+			radius[i] = 0.05*randreal1() + 0.1;
+			rx[i] = randreal3();
+			ry[i] = randreal3();
+			rz[i] = randreal3();
+			if(rx[i] + radius[i] < 1 && rx[i] - radius[i] > 0 &&
+		       ry[i] + radius[i] < 1 && ry[i] - radius[i] > 0 &&
+		       rz[i] + radius[i] < 1 && rz[i] - radius[i] > 0)
+		    {
+			    int j = 0;
+			    for(j = 0; j < i; j++)
+			    {
+				    if(radius[i] + radius[j] >= sqrt((rx[i] - rx[j])^2 + (ry[i] - ry[j])^2 + (rz[i] - rz[j])^2))
+				    {
+					    break;
+					}
+				}
+				if(j == i)
+				    flag = false;
+		     }
+	    }
+	    meshS ThBall = Sphere(rx[i], ry[i], rz[i], radius[i], 0.02, 10, 1);
+	    Th = Th + ThBall;
+    }
+	real[int] domain((count+1)*5);
+	domain[0] = 0.01;
+	domain[1] = 0.01;
+	domain[2] = 0.01;
+	domain[3] = 53;
+	domain[4] = (1./nGrid)^3/6;
+	for(int i = 0; i < count; i++)
+	{
+		domain[(i+1)*5] = rx[i];
+		domain[(i+1)*5 + 1] = ry[i];
+		domain[(i+1)*5 + 2] = rz[i];
+		domain[(i+1)*5 + 3] = 54;
+		domain[(i+1)*5 + 4] = (1./nGrid)^3/6;
+	}
+ 	mesh3 CellTh = tetg(Th, switch="paAAQYY", nbofregions=count + 1, regionlist=domain);
+ 	return CellTh;
+}
+
+func mesh3 CFibire1X(real rx, real ry, real a, real b, int nGrid)
+{
+
+    border C01(t=0, 1) {x=t; y=0;label=1;}
+    border C02(t=0, 1) {x=1; y=t;label=2;}
+    border C03(t=0, 1) {x=(1-t); y=1;label=3;}
+    border C04(t=0, 1) {x=0; y=1-t;label=4;}
+
+    border Ellipse(t=0, 2*pi) {x=rx+a*cos(t); y=ry+b*sin(t);label= 10;}
+    int nGrid1 = 2*nGrid;
+	mesh BaseTh = buildmesh(C01(nGrid)+C02(nGrid)+C03(nGrid)+C04(nGrid)
+                      +Ellipse(nGrid1));
+
+    {
+    	int[int] old2new(0:BaseTh.nv-1);
+    	fespace Vh2(BaseTh,P1);
+    	Vh2 sorder=x+y;
+    	sort(sorder[],old2new);
+    	int[int]  new2old=old2new^-1;
+    	BaseTh= change(BaseTh,renumv=new2old);
+    }
+	int[int] R = [0, 1, 0, 2];
+	R[0] = BaseTh(0.5, 0.5).region;
+	R[2] = BaseTh(0.01, 0.01).region;
+	BaseTh = change(BaseTh, region=R);
+	int[int] rup = [1, 5, 2, 5], rdown=[1, 6, 2, 6], rmid = [1, 3, 2, 2, 3, 4, 4, 1];
+	mesh3 Th = buildlayers(BaseTh, nGrid, zbound=[0, 1], labelup = rup, labeldown=rdown, labelmid=rmid);
+	return Th;
+}
+
+func mesh3 HCube(int nGrid)
+{
+
+	mesh Th = square(nGrid, nGrid);
+	int[int] rup = [0, 5], rdown=[0, 6], rmid = [1, 3, 2, 2, 3, 4, 4, 1];
+    mesh3 Th3= buildlayers(Th, nGrid, zbound=[0, 1], labelmid=rmid, labelup=rup, labeldown=rdown);
+ 	return Th3;
+}
+
+func mesh3 Hex(real ox, real oy, real oz,
+                real xlen, real ylen, real zlen,
+                int xgrid, int ygrid, int zgrid)
+{
+	mesh Th = square(xgrid, ygrid, [(xlen-ox)*x + ox, (ylen-oy)*y + oy]);
+	int[int] rup = [0, 5], rdown=[0, 6];
+	mesh3 Th3= buildlayers(Th, zgrid, zbound=[oz, oz+zlen], labelup=rup, labeldown=rdown);
+ 	return Th3;
+}
+
+func mesh3 HCubeL(int nGrid)
+{
+	mesh3 Th3 = HCube(nGrid);
+	Th3 = trunc(Th3, x<=0.5||y<=0.5||z<=0.5, label=8);
+	return Th3;
+}
+
+func mesh3 CCompo3D(real cx1, real cy1, real cz1, real lenX1, real lenY1, real lenZ1,
+                    real cx2, real cy2, real cz2, real lenX2, real lenY2, real lenZ2,
+                    int nGrid)
+{
+	meshS ThCubic = CuboidFace(0.0, 0.0, 0.0, 1.0, 1.0, 1.0, nGrid, 1);
+	meshS ThCubicIn1 = CuboidFaceV2(cx1, cy1, cz1, lenX1, lenY1, lenZ1, nGrid, 1);
+	meshS ThCubicIn2 = CuboidFaceV2(cx2, cy2, cz2, lenX2, lenY2, lenZ2, nGrid, 1);
+	meshS Final = ThCubic + ThCubicIn1 + ThCubicIn2;
+	real maxVol = (1.0/nGrid)^3/6;
+	real[int]  domain = [0.01, 0.01, 0.01, 10, maxVol,
+	                     (cx1+cx2)/2, (cy1+cy2)/2, (cz1+cz2)/2, 20, maxVol];
+	real[int] hole = [0.5, 0.5, 0.5];
+	mesh3 CellTh = tetg(Final, switch="paAAQYY", nbofholes=1, holelist=hole, nbofregions=2, regionlist=domain);
+ 	return CellTh;
+}
+
+func mesh3 MUnitBall(int n, real rx, real ry, real rz, real radius, int nGrid)
+{
+	real epsilon = 1./n;
+	real maxVol = (1.0/nGrid)^3/6;
+	real[int] Rregion((n*n*n + 1)*5);
+	meshS MacroTh = UnitSurfaceHex(nGrid, 1);
+	meshS Ball = Sphere(0, 0, 0, radius, 0.05, 5, 1);
+	for(int i = 0; i < n; i++)
+	{
+		for(int j = 0; j < n; j++)
+		{
+			for(int k = 0; k < n; k++)
+			{
+				meshS newBall = movemeshS(Ball, transfo=[(rx + i + x)*epsilon, (ry + j + y)*epsilon, (rz + k + z)*epsilon]);
+
+				MacroTh = MacroTh + newBall;
+				Rregion[(i*n*n + j*n + k)*5] = (0.5+i)*epsilon;
+				Rregion[(i*n*n + j*n + k)*5 + 1] = (0.5+j)*epsilon;
+				Rregion[(i*n*n + j*n + k)*5 + 2] = (0.5+k)*epsilon;
+				Rregion[(i*n*n + j*n + k)*5 + 3] = 40;
+				Rregion[(i*n*n + j*n + k)*5+ 4] = maxVol;
+			}
+		}
+	}
+
+	Rregion[n*n*n*5]     = 0.001;
+	Rregion[n*n*n*5 + 1] = 0.001;
+	Rregion[n*n*n*5 + 2] = 0.001;
+	Rregion[n*n*n*5 + 3] = 10;
+	Rregion[n*n*n*5 + 4] = maxVol;
+
+	mesh3 MacroTh1 = tetg(MacroTh,  switch="paAAQYY", nbofregions=n*n*n + 1, regionlist=Rregion);
+	return MacroTh1;
+}
+
+func mesh3 MUnitBalls(int n, real rx, real ry, real rz, real radius, int nGrid)
+{
+	real epsilon = 1./n;
+	real maxVol = (1.0/nGrid)^3/6;
+	real[int] Rregion((n*n*n + 1)*5);
+	meshS MacroTh = UnitSurfaceHex(nGrid, 1);
+	real hsBall = min(max(0.05, 0.18 * radius), 1.0 * n / nGrid);
+	meshS Ball = Sphere(0, 0, 0, radius, hsBall, 5, 1);
+	for(int i = 0; i < n; i++)
+	{
+		for(int j = 0; j < n; j++)
+		{
+			for(int k = 0; k < n; k++)
+			{
+				meshS newBall = movemeshS(Ball, transfo=[(rx + i + x)*epsilon, (ry + j + y)*epsilon, (rz + k + z)*epsilon]);
+
+				MacroTh = MacroTh + newBall;
+				Rregion[(i*n*n + j*n + k)*5] = (0.5+i)*epsilon;
+				Rregion[(i*n*n + j*n + k)*5 + 1] = (0.5+j)*epsilon;
+				Rregion[(i*n*n + j*n + k)*5 + 2] = (0.5+k)*epsilon;
+				Rregion[(i*n*n + j*n + k)*5 + 3] = 40;
+				Rregion[(i*n*n + j*n + k)*5+ 4] = maxVol;
+			}
+		}
+	}
+
+	Rregion[n*n*n*5]     = 0.001;
+	Rregion[n*n*n*5 + 1] = 0.001;
+	Rregion[n*n*n*5 + 2] = 0.001;
+	Rregion[n*n*n*5 + 3] = 10;
+	Rregion[n*n*n*5 + 4] = maxVol;
+
+	mesh3 MacroTh1 = tetg(MacroTh,  switch="pq1.4aAAQYY", nbofregions=n*n*n + 1, regionlist=Rregion);
+	return MacroTh1;
+}
+
+func mesh3 MUnitCube(int n, real rx, real ry, real rz, real lenX, real lenY, real lenZ, int nGrid)
+{
+	real epsilon = 1./n;
+	real maxVol = (1.0/nGrid)^3/12;
+	real[int] Rregion((n*n*n + 1)*5);
+	meshS MacroTh = UnitSurfaceHex(nGrid, 1);
+	for(int i = 0; i < n; i++)
+	{
+		for(int j = 0; j < n; j++)
+		{
+			for(int k = 0; k < n; k++)
+			{
+				meshS Cubic = UnitSurfaceHexV2(4, 1);
+				Cubic = movemeshS(Cubic, transfo=[(rx + i + x*lenX)*epsilon, (ry + j + y*lenY)*epsilon, (rz + k + z*lenZ)*epsilon]);
+
+				MacroTh = MacroTh + Cubic;
+				Rregion[(i*n*n + j*n + k)*5] = (0.5 + i)*epsilon;
+				Rregion[(i*n*n + j*n + k)*5 + 1] = (0.5 + j)*epsilon;
+				Rregion[(i*n*n + j*n + k)*5 + 2] = (0.5 + k)*epsilon;
+				Rregion[(i*n*n + j*n + k)*5 + 3] = 40;
+				Rregion[(i*n*n + j*n + k)*5 + 4] = maxVol;
+			}
+		}
+	}
+
+	Rregion[n*n*n*5]     = 0.001;
+	Rregion[n*n*n*5 + 1] = 0.001;
+	Rregion[n*n*n*5 + 2] = 0.001;
+	Rregion[n*n*n*5 + 3] = 10;
+	Rregion[n*n*n*5 + 4] = maxVol;
+
+	mesh3 MacroTh1 = tetg(MacroTh, switch="paAAQYY", nbofregions=n*n*n + 1, regionlist=Rregion);
+
+	return MacroTh1;
+}
+
+func mesh3 MCube(int nx, int ny, int nz, real rx, real ry, real rz, real lenX, real lenY, real lenZ, int nGrid)
+{
+
+	real[int] Rregion((nx*ny*nz + 1)*5);
+	real maxVal = max(max(nx, ny), nz);
+	real maxVol = (maxVal/nGrid)^3/24;
+
+	meshS MacroTh = CuboidFace(0, 0, 0, nx, ny, nz, nGrid/maxVal, 1);
+	for(int i = 0; i < nx; i++)
+	{
+		for(int j = 0; j < ny; j++)
+		{
+			for(int k = 0; k < nz; k++)
+			{
+				meshS Cubic = UnitSurfaceHexV2(4, 1);
+				Cubic = movemeshS(Cubic, transfo=[rx + i + x*lenX, ry + j + y*lenY, rz + k + z*lenZ]);
+
+				MacroTh = MacroTh + Cubic;
+			    Rregion[(i*ny*nz + j*nz + k)*5] = (0.5 + i);
+				Rregion[(i*ny*nz + j*nz + k)*5 + 1] = (0.5 + j);
+				Rregion[(i*ny*nz + j*nz + k)*5 + 2] = (0.5 + k);
+				Rregion[(i*ny*nz + j*nz + k)*5 + 3] = 40;
+				Rregion[(i*ny*nz + j*nz + k)*5+ 4] = maxVol;
+			}
+		}
+	}
+
+	Rregion[nx*ny*nz*5]     = 0.001;
+	Rregion[nx*ny*nz*5 + 1] = 0.001;
+	Rregion[nx*ny*nz*5 + 2] = 0.001;
+	Rregion[nx*ny*nz*5 + 3] = 10;
+	Rregion[nx*ny*nz*5 + 4] = maxVol;
+	plot(MacroTh, wait=1);
+	mesh3 MacroTh1 = tetg(MacroTh, switch="paAAQYY", nbofregions=nx*ny*nz + 1, regionlist=Rregion);
+
+	cout << maxVol << endl;
+	return MacroTh1;
+}
+
+func mesh3 MBall(int nx, int ny, int nz, real rx, real ry, real rz, real radius, int nGrid)
+{
+
+	real[int] Rregion((nx*ny*nz + 1)*5);
+	real maxVal = max(max(nx, ny), nz);
+	real maxVol = (maxVal/nGrid)^3/6;
+
+	meshS MacroTh = CuboidFace(0, 0, 0, nx, ny, nz, nGrid/maxVal, 1);
+	for(int i = 0; i < nx; i++)
+	{
+		for(int j = 0; j < ny; j++)
+		{
+			for(int k = 0; k < nz; k++)
+			{
+				meshS Ball = Sphere((rx + i), (ry + j), (rz + k), radius, 0.05, 20, 1);
+
+				MacroTh = MacroTh + Ball;
+			    Rregion[(i*ny*nz + j*nz + k)*5] = (0.5 + i);
+				Rregion[(i*ny*nz + j*nz + k)*5 + 1] = (0.5 + j);
+				Rregion[(i*ny*nz + j*nz + k)*5 + 2] = (0.5 + k);
+				Rregion[(i*ny*nz + j*nz + k)*5 + 3] = 20;
+				Rregion[(i*ny*nz + j*nz + k)*5+ 4] = maxVol;
+			}
+		}
+	}
+
+	Rregion[nx*ny*nz*5]     = 0.001;
+	Rregion[nx*ny*nz*5 + 1] = 0.001;
+	Rregion[nx*ny*nz*5 + 2] = 0.001;
+	Rregion[nx*ny*nz*5 + 3] = 10;
+	Rregion[nx*ny*nz*5 + 4] = maxVol;
+
+	mesh3 MacroTh1 = tetg(MacroTh, switch="paAAQYY", nbofregions=nx*ny*nz + 1, regionlist=Rregion);
+
+	return MacroTh1;
+}
+
+func mesh3 CRandEllipsoid3D(int count, int num, bool isHole)
+{
+    int[int] N=[30, 30, 30];
+    real[int, int] B = [[0, 1], [0, 1], [0, 1]];
+    int[int, int] L = [[1, 2], [3, 4], [5, 6]];
+
+    meshS Th = SurfaceHex(N, B, L, 1);
+
+    real[int] ra(count), rb(count), rc(count), radius(count), rx(count), ry(count), rz(count);
+    real[int] alpha(count), beta(count), gamma(count);
+
+    int c = time();
+    randinit(c);
+
+    int i = 0;
+    for(int l = 0; l < num; l++)
+    {
+        for(int j = 0; j < num; j++)
+        {
+            for(int k = 0; k < num; k++)
+            {
+
+                if(i < count)
+                {
+                    ra[i] = 0.3/num;
+                    rb[i] = ra[i];
+                    rc[i] = ra[i];
+                    radius[i] = max(max(ra[i], rb[i]), rc[i]);
+                    alpha[i] = randreal1();
+                    beta[i] = randreal1();
+                    gamma[i] = randreal1();
+                    rx[i] = l * 1.0/num + 0.5/num;
+                    ry[i] = j * 1.0/num + 0.5/num;
+                    rz[i] = k * 1.0/num + 0.5/num;
+
+                    meshS ThBall = Ellipsoid(0, 0, 0, ra[i], rb[i], rc[i], 0.004, 10, 1);
+
+                    func fx = (cos(gamma[i])*cos(alpha[i]) - sin(gamma[i])*cos(beta[i])*sin(alpha[i]))*x
+                            + (-cos(gamma[i])*sin(alpha[i]) - sin(gamma[i])*cos(beta[i])*cos(alpha[i]))*y
+                            + sin(gamma[i])*sin(beta[i])*z;
+                    func fy = (sin(gamma[i])*cos(alpha[i]) + cos(gamma[i])*cos(beta[i])*sin(alpha[i]))*x
+                            + (-sin(gamma[i])*sin(alpha[i]) + cos(gamma[i])*cos(beta[i])*cos(alpha[i]))*y
+                            - cos(gamma[i])*sin(beta[i])*z;
+                    func fz = sin(beta[i])*sin(alpha[i])*x + sin(beta[i])*cos(alpha[i])*y + cos(beta[i])*z;
+
+                    ThBall = movemeshS(ThBall, transfo=[rx[i] + fx, ry[i] + fy, rz[i] + fz]);
+
+                    Th = Th + ThBall;
+                    cout << "generate the " << i + 1 << "th ellipsoid" << endl;
+
+                    i = i + 1;
+                }
+            }
+        }
+    }
+
+    mesh3 CellTh;
+    if(!isHole)
+    {
+        real[int] domain((count+1)*5);
+        domain[0] = 0.01; domain[1] = 0.01; domain[2] = 0.01;
+        domain[3] = 53; domain[4] = 0.00005;
+        for(int m = 0; m < count; m++)
+        {
+            domain[(m+1)*5] = rx[m];
+            domain[(m+1)*5 + 1] = ry[m];
+            domain[(m+1)*5 + 2] = rz[m];
+            domain[(m+1)*5 + 3] = 54;
+            domain[(m+1)*5 + 4] = 0.00005;
+        }
+        CellTh = tetg(Th, switch="paAAQYY", nbofregions=count + 1, regionlist=domain);
+    }
+    else
+    {
+        real[int] domain = [0.01, 0.01, 0.01, 53, 0.00005];
+        real[int] hole(count*3);
+        for(int m = 0; m < count; m++)
+        {
+            hole[m*3] = rx[m];
+            hole[m*3 + 1] = ry[m];
+            hole[m*3 + 2] = rz[m];
+        }
+        CellTh = tetg(Th, switch="paAAQYY", nbofholes=count, holelist=hole, nbofregions=1, regionlist=domain);
+    }
+
+    return CellTh;
+}
